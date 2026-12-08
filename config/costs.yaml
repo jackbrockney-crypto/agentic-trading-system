@@ -1,0 +1,54 @@
+# Trading cost model (Phase 2, owner-approved 2026-11-18). Read through src/config.py.
+# Calibration and sources: docs/cost-calibration.md.
+#
+# Per order:
+#   half_spread_bp = max(half_spread_floor_bp[symbol], half of the minimum price step / raw price)
+#   cost = notional * (half_spread_bp + timing_slippage_bp) / 10,000 * stress + regulatory fees
+
+# Opening-spread allowance per symbol, 4-10x the 2026-11-18 midday snapshot.
+half_spread_floor_bp:
+  SPY: 2
+  QQQ: 2
+  IWM: 2
+  EFA: 2
+  TLT: 2
+  IEF: 2
+  GLD: 2
+  SGOV: 2
+  BIL: 2
+  EEM: 3
+  DBC: 3
+  SH: 3
+  PSQ: 3
+stock_half_spread_floor_bp: 5        # S&P 500 common stock (Sleeve B), any symbol not listed above
+
+# Minimum price step (dollars) by trade date. Approximate exchange-wide dates for US-listed stocks/ETFs.
+tick_schedule:
+  - {before: "1997-06-24", tick: 0.125}     # eighths
+  - {before: "2001-01-29", tick: 0.0625}    # sixteenths, until decimalization
+  - {before: null, tick: 0.01}              # one cent
+
+timing_slippage_bp: 3                # covers open-auction noise and the 9:30-9:45 gap
+stress_multipliers: [2, 3]           # applied to spread + slippage only, never to fees
+
+# Regulatory fees as Robinhood passes them on (robinhood.com trading-fees page, read 2026-11-18).
+# The current rates are applied to all history; the effect is under 0.3 bp per sale.
+fees:
+  sec_section_31:
+    rate_per_dollar: 0.0000206       # 20.60 dollars per 1 million of principal, from 2026-04-04
+    sells_only: true
+    rounding: up                     # up to the nearest cent
+    exempt_notional_at_or_below: 500 # "doesn't pass this fee on ... sales with a notional value of $500 or less"
+  finra_taf:
+    rate_per_share: 0.000195         # 2026 rate
+    max_per_trade: 9.79
+    sells_only: true
+    rounding: nearest
+    exempt_shares_at_or_below: 50    # "except for sales of 50 shares or less"
+    paused:
+      - {from: "2026-10-01", to: "2026-12-31"}   # FINRA pause per Robinhood's page
+  cat:
+    rate_per_share: 0.000003         # listed equities, all orders
+    sells_only: false
+    rounding: nearest
+    zero_below: 0.01                 # "less than $0.01, we'll round down to $0"

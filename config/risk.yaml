@@ -1,0 +1,43 @@
+# Risk-layer operational settings (Phase 4; docs/phase4-design.md). Not IPS limits: every IPS number
+# (breaker levels, caps, order rules) stays in limits.yaml. Read through src/config.py.
+
+events:
+  breakers: logs/events/breakers.jsonl     # append-only, committed (drawdowns in %, no dollars)
+  reviews: logs/events/reviews.jsonl       # owner sign-offs; written only in live sessions
+halt_file: HALT                            # emergency stop: if C:\trading\HALT exists, every script stops
+headless_env_var: TRADING_HEADLESS         # set to 1 by the scheduled scripts; owner-only events are refused
+cash_etf: SGOV                             # IPS Section 2 cash proxy (the cheaper of SGOV / BIL)
+
+# Live snapshot validation (docs/phase4-design.md, Section 2). Any failure -> no orders, reason logged.
+snapshot:
+  max_age_minutes: 15          # snapshot older than this is stale
+  quote_max_age_minutes: 5     # a quote older than this (vs the snapshot time) is stale
+  equity_tolerance: 0.005      # |equity - (cash + positions)| / equity above this -> inconsistent
+  prev_close_tolerance: 0.001  # Robinhood previous close vs Tiingo close, relative
+  nav_history_tolerance: 0.001 # derived previous-close equity vs the value already in nav_history for that date
+
+# Output locations (docs/phase4-design.md, Section 6). Committed ones hold percentages of NAV only.
+paths:
+  plans: plans                          # committed, % of NAV
+  decisions: logs/decisions             # committed, append-only monthly JSONL, % of NAV
+  memos: logs/memos                     # committed, % of NAV
+  private: logs/private                 # gitignored: snapshots, dollar plans, ledgers
+ledgers: [production, plumbing]         # plumbing = test-only 35% SPY / 25% QQQ / 35% IEF / 5% TLT (never a strategy)
+preview_exempt_ledgers: [plumbing]      # test ledger: no real-account review_equity_order preview
+
+# Owner cash flows (deposits / withdrawals), recorded only in live sessions (owner decision 2026-11-18).
+# Dollars go to logs/private/cash_flows.jsonl; the committed event carries % of NAV only.
+cash_flows:
+  committed_log: logs/events/cash_flows.jsonl
+  private_log: logs/private/cash_flows.jsonl
+  deposit_settlement_business_days: 5     # deposits count as unsettled cash this long (to verify with Robinhood)
+  transfer_match_days: 5                  # a bank transfer matches a recorded flow within this many calendar days
+  ignore_transfer_states: [cancelled, canceled, failed, rejected, reversed]
+
+# Scheduled runs (docs/phase4-design.md, Section 1). Times US Eastern. Outside the window -> skip, logged.
+runs:
+  postclose: {start: "18:00", end: "23:00"}
+  morning:   {start: "09:46", end: "10:30"}
+lock_file: logs/private/run.lock
+lock_stale_minutes: 60
+nav_history: logs/private/nav_history.json     # Robinhood previous-close equity by date (dollars, private)

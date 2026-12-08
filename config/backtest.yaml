@@ -1,0 +1,34 @@
+# Backtest engine settings (Phase 2). Operational choices, not IPS limits; IPS numbers stay
+# in limits.yaml. Code reads these through src/config.py. Design: docs/backtest-design.md.
+# Calibration and sources: docs/cost-calibration.md.
+
+account:
+  nav_base: 500                    # owner-approved assumed NAV (IPS Section 2: "under 500 dollars")
+  nav_sensitivity: [5000, 25000]   # owner-approved sensitivity runs
+  settlement_lag_days: 1           # T+1 (Robinhood T+1 page); time of day unconfirmed
+  settlement_lag_sensitivity: [2]  # owner-approved: in case proceeds aren't usable by 9:45 next day
+  min_order_dollars: 1.0           # Robinhood fractional page: "at least $1"; Sell All allowed below
+  cash_drag_annual: 0.0009         # SGOV expense ratio 0.09% (ishares.com, 2026-11-18); BIL is 0.1352%
+
+# Robinhood get_equity_tradability, 2026-11-18: all 13 whitelisted ETFs are fractional-tradable.
+# Symbols listed here trade whole shares only. Recheck before go-live (IPS Section 2).
+fractional_ineligible: []
+
+fills:
+  base: open                       # owner-approved: next-day open plus slippage
+  sensitivity: close               # owner-approved: next-day close
+
+# Walk-forward defaults (docs/backtest-design.md, Section 7). A strategy's pre-registration
+# may set its own values; these apply when it doesn't.
+walk_forward:
+  test_months: 12                  # length of each out-of-sample test period
+  min_train_years: 5               # training history before the first test period (grids > 1)
+
+# Engine validation is never pre-registered and its lockbox is never opened. Its boundary was
+# fixed in the design note: registered 2026-11-18 -> lockbox from 2023-11-18 -> research ends 2023-11-17.
+engine_validation:
+  registered: "2026-11-18"
+
+lockbox_ledger: logs/backtests/lockbox.jsonl   # append-only record of every lockbox opening
+variant_log: logs/backtests/variants.jsonl     # append-only record of every backtest run (committed)
+variant_returns_dir: data/backtests            # daily return series per run (gitignored: licensed data)

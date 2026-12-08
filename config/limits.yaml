@@ -1,0 +1,108 @@
+# Every number in IPS v3.1, in one place. Code reads limits ONLY through src/config.py.
+#
+# Each entry:
+#   value    what code uses. Fractions of NAV are decimals (35% -> 0.35).
+#   unit     fraction | count | days | trading_days | months | years | usd | time | ratio | probability
+#   compare  the condition in the quoted IPS sentence holds when  x <compare> value
+#            (<=, <, >=, >, or = for targets/parameters). Use limits().holds(key, x).
+#            e.g. max_single_etf "<=": a 0.35 weight is allowed, 0.3501 is not.
+#                 drawdown_pause ">=": a drawdown of exactly 0.10 trips the breaker.
+#   section  the IPS section the number comes from (the citation)
+#   quote    exact text from that section (must appear there exactly once)
+#   token    the part of the quote that states the number
+#   note     required when the quote's wording alone doesn't fix `compare`
+#
+# tests/test_limits_match_ips.py checks every entry against the current IPS file, checks that
+# `compare` matches the quote's wording, and checks that every IPS number is covered.
+# Never change a value here without an owner-applied IPS amendment.
+
+ips_version: "3.1"          # selects ips/IPS_v<version>.md (src/config.py: ips_path)
+
+account:            # IPS Section 2
+  ipo_min_days_listed:      {value: 30,      unit: days, compare: "<=", section: 2, token: "30 days", quote: "IPOs in their first 30 days",
+                             note: "Prohibited while x = calendar days since listing (listing day = 1) is <= 30."}
+  earliest_order_time_et:   {value: "09:45", unit: time, compare: ">=", section: 2, token: "9:45",    quote: "no earlier than 9:45 a.m. ET"}
+
+objectives:         # IPS Section 3
+  rolling_sharpe_window_months: {value: 12,   unit: months,   compare: "=", section: 3, token: "12",  quote: "over rolling 12-month periods"}
+  benchmark_spy_weight:         {value: 0.60, unit: fraction, compare: "=", section: 3, token: "60%", quote: "60% SPY / 40% AGG"}
+  benchmark_agg_weight:         {value: 0.40, unit: fraction, compare: "=", section: 3, token: "40%", quote: "60% SPY / 40% AGG"}
+  total_max_drawdown_objective: {value: 0.20, unit: fraction, compare: "<", section: 3, token: "under 20%", quote: "max drawdown under 20%",
+                                 note: "'max' is part of the metric name 'max drawdown'; the comparison word is 'under'."}
+  risk_free_tenor_months:       {value: 3,    unit: months,   compare: "=", section: 3, token: "3",   quote: "3-month Treasury bill yield from FRED"}
+  honesty_min_live_months:      {value: 12,   unit: months,   compare: "<", section: 3, token: "12",  quote: "under 12 months of live data"}
+
+breakers:           # IPS Section 4, circuit breaker table. Each holds (= trips) when x >= value.
+  drawdown_pause:           {value: 0.10, unit: fraction, compare: ">=", section: 4, token: "10%",     quote: "NAV down 10% from peak"}
+  drawdown_shutdown:        {value: 0.20, unit: fraction, compare: ">=", section: 4, token: "20%",     quote: "NAV down 20% from peak"}
+  daily_loss_halt:          {value: 0.03, unit: fraction, compare: ">=", section: 4, token: "3%",      quote: "NAV down 3% in one day"}
+  sleeve_drawdown_freeze:   {value: 0.25, unit: fraction, compare: ">=", section: 4, token: "25%",     quote: "Any sleeve down 25% from its peak"}
+  dead_man_days:            {value: 10,   unit: days,     compare: ">=", section: 4, token: "10 days", quote: "No owner review in 10 days",
+                             note: "Trips when x = calendar days since the last owner sign-off is >= 10."}
+
+positions:          # IPS Section 4, position and order limits
+  max_single_etf:           {value: 0.35,  unit: fraction, compare: "<=", section: 4, token: "35%",  quote: "Single ETF: max 35% of NAV"}
+  max_single_stock:         {value: 0.10,  unit: fraction, compare: "<=", section: 4, token: "10%",  quote: "Single stock: max 10% of NAV"}
+  max_single_order:         {value: 0.25,  unit: fraction, compare: "<=", section: 4, token: "25%",  quote: "Single order: max 25% of NAV"}
+  max_daily_turnover:       {value: 0.50,  unit: fraction, compare: "<=", section: 4, token: "50%",  quote: "Daily turnover: max 50% of NAV"}
+  max_orders_per_day:       {value: 10,    unit: count,    compare: "<=", section: 4, token: "10",   quote: "Max 10 orders per day"}
+  limit_price_band:         {value: 0.005, unit: fraction, compare: "<=", section: 4, token: "0.5%", quote: "priced within 0.5% of the current quote"}
+  fractional_earliest_time_et: {value: "09:45", unit: time, compare: ">", section: 4, token: "9:45", quote: "allowed only after 9:45 a.m. ET"}
+  fractional_max_spread:    {value: 0.002, unit: fraction, compare: "<",  section: 4, token: "0.2%", quote: "bid-ask spread is under 0.2%"}
+
+shorting:           # IPS Section 4, locked until all four unlock conditions hold
+  min_nav_usd:              {value: 2000, unit: usd,          compare: ">=", section: 4, token: "$2,000", quote: "NAV is at least $2,000"}
+  max_single_short:         {value: 0.05, unit: fraction,     compare: "<=", section: 4, token: "5%",     quote: "Single short: max 5% of NAV"}
+  max_total_short:          {value: 0.30, unit: fraction,     compare: "<=", section: 4, token: "30%",    quote: "Total short exposure: max 30% of NAV"}
+  stop_loss:                {value: 0.20, unit: fraction,     compare: ">=", section: 4, token: "20%",    quote: "if a short moves 20% against its entry price"}
+  max_short_interest:       {value: 0.15, unit: fraction,     compare: ">",  section: 4, token: "15%",    quote: "short interest above 15% of float"}
+  earnings_blackout_days:   {value: 3,    unit: trading_days, compare: "<=", section: 4, token: "3",      quote: "within 3 trading days before its earnings"}
+
+leverage:           # IPS Section 4, propose only; owner approval required
+  max_approval_days:        {value: 30,   unit: days,     compare: "<=", section: 4, token: "30 days", quote: "an expiry of at most 30 days"}
+  max_gross_long:           {value: 1.30, unit: fraction, compare: "<=", section: 4, token: "130%",    quote: "Hard ceiling: gross long exposure of 130% of NAV"}
+  min_margin_buffer:        {value: 0.50, unit: fraction, compare: ">=", section: 4, token: "50%",     quote: "at least 50% above the margin maintenance requirement"}
+
+authority:          # IPS Section 5
+  system_shadow_trading_days: {value: 30, unit: trading_days, compare: ">=", section: 5, token: "30", quote: "a 30-trading-day shadow period",
+                               note: "A minimum: go-live needs x >= 30 completed shadow trading days (Section 11 checklist)."}
+
+sleeves:            # IPS Section 6
+  sleeve_a_target:          {value: 0.60, unit: fraction, compare: "=",  section: 6, token: "60%",  quote: "| A: Trend | 60% |"}
+  sleeve_b_target:          {value: 0.25, unit: fraction, compare: "=",  section: 6, token: "25%",  quote: "| B: Earnings drift | 25% |"}
+  sleeve_d_max:             {value: 0.15, unit: fraction, compare: "<=", section: 6, token: "15%",  quote: "| D: Owner-directed | Up to 15% |"}
+  sleeve_r_target:          {value: 0.0,  unit: fraction, compare: "=",  section: 6, token: "0%",   quote: "| R: Research | 0% (paper only) |"}
+  a_lookback_months:        {value: 12,   unit: months,   compare: "=",  section: 6, token: "12",   quote: "when its 12-month return minus the T-bill return is positive"}
+  a_short_weight:           {value: 0.5,  unit: fraction, compare: "=",  section: 6, token: "half", quote: "short it at half weight"}
+  a_inverse_etf_weight:     {value: 0.5,  unit: fraction, compare: "=",  section: 6, token: "half", quote: "may hold SH or PSQ (respectively) at half weight"}
+  a_inverse_etf_max:        {value: 0.20, unit: fraction, compare: "<=", section: 6, token: "20%",  quote: "SH and PSQ combined are capped at 20% of NAV"}
+  b_sue_top_fraction:       {value: 0.10, unit: fraction, compare: "=",  section: 6, token: "decile", quote: "Buy names in the top decile"}
+  b_max_hold_trading_days:  {value: 60,   unit: trading_days, compare: "<=", section: 6, token: "60", quote: "Hold up to 60 trading days"}
+  b_max_positions:          {value: 4,    unit: count,    compare: "<=", section: 6, token: "4",    quote: "at most 4 positions at once"}
+
+vol_overlay:        # IPS Section 6
+  target_vol:               {value: 0.12, unit: fraction,     compare: "=",  section: 6, token: "12%",  quote: "Target 12% annualized portfolio volatility"}
+  realized_window_days:     {value: 20,   unit: trading_days, compare: "=",  section: 6, token: "20",   quote: "20-day realized volatility"}
+  max_invested:             {value: 1.00, unit: fraction,     compare: "<=", section: 6, token: "100%", quote: "never above 100% invested"}
+
+lifecycle:          # IPS Section 7
+  min_oos_sharpe:           {value: 0.4,  unit: ratio,        compare: ">=", section: 7, token: "0.4",  quote: "out-of-sample Sharpe of at least 0.4 (annualized, net of costs)"}
+  min_deflated_sharpe:      {value: 0.95, unit: probability,  compare: ">=", section: 7, token: "0.95", quote: "(Bailey and Lopez de Prado) of at least 0.95"}
+  lockbox_years:            {value: 3,    unit: years,        compare: "=",  section: 7, token: "3",    quote: "The most recent 3 years of data are a lockbox"}
+  lockbox_min_sharpe:       {value: 0.0,  unit: ratio,        compare: ">",  section: 7, token: "0",    quote: "Lockbox pass: Sharpe above 0"}
+  # x = (walk-forward Sharpe - lockbox Sharpe) / SE of the lockbox Sharpe: passes while x <= 2
+  lockbox_max_se_below_wf:  {value: 2,    unit: ratio,        compare: "<=", section: 7, token: "2",    quote: "a Sharpe no more than 2 standard errors below the walk-forward Sharpe"}
+  # y = (lockbox Sharpe - walk-forward Sharpe) / SE: y > 2 is not a failure but needs owner review
+  lockbox_review_se_above_wf: {value: 2,  unit: ratio,        compare: ">",  section: 7, token: "2",    quote: "A lockbox Sharpe more than 2 standard errors above the walk-forward Sharpe"}
+  shadow_min_trading_days:  {value: 30,   unit: trading_days, compare: ">=", section: 7, token: "30",   quote: "At least 30 trading days of paper trades"}
+  half_size_fraction:       {value: 0.50, unit: fraction,     compare: "=",  section: 7, token: "50%",  quote: "50% of target allocation"}
+  half_size_trading_days:   {value: 60,   unit: trading_days, compare: "<=", section: 7, token: "60",   quote: "for the first 60 trading days"}
+  retire_ir_window_months:  {value: 6,    unit: months,       compare: "=",  section: 7, token: "6",    quote: "6-month rolling information ratio"}
+  retire_ir_threshold:      {value: -0.5, unit: ratio,        compare: "<",  section: 7, token: "-0.5", quote: "is below -0.5"}
+
+measurement:        # IPS Section 8
+  var_confidence:           {value: 0.95, unit: fraction, compare: "=", section: 8, token: "95%", quote: "(95%, historical)"}
+  alpha_t_stat_threshold:   {value: 2,    unit: ratio,    compare: ">", section: 8, token: "2",   quote: "unless t is above 2"}
+
+data:               # IPS Section 9
+  alpha_vantage_daily_requests: {value: 25, unit: count, compare: "<=", section: 9, token: "25", quote: "free tier allows 25 requests per day"}

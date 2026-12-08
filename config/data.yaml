@@ -1,0 +1,26 @@
+# Data-layer settings. These are operational choices, not IPS limits, so they live here
+# rather than in limits.yaml (which holds only numbers quoted from the IPS).
+# Code reads them through src/config.py. See docs/data-sources.md for the reasoning.
+
+# Refetch a cached dataset once it is this old (hours). If the refetch fails, the loader
+# raises DataError instead of serving the stale copy (CLAUDE.md rule 3).
+cache_max_age_hours:
+  tiingo: 12     # EOD prices: new bar every trading day
+  fred: 24       # DTB3: one observation per business day, published next day
+  french: 168    # Ken French library: updated about monthly, 1-2 months behind
+  spy_holdings: 24   # State Street daily SPY holdings (current S&P 500 members, Phase 4)
+
+# Tiingo Starter (free) tier, from https://www.tiingo.com/about/pricing, checked 2026-11-18.
+tiingo_free_tier:
+  requests_per_hour: 50
+  requests_per_day: 1000
+  unique_symbols_per_month: 500
+  bandwidth_gb_per_month: 1
+  license: "Internal Use Only: personal use; the data may not be displayed or shared with others"
+
+# Current S&P 500 members for Sleeve D stock checks (owner decision 2026-11-18): State Street's daily SPY
+# holdings file. Stock instructions are refused if the file's as-of date is older than this many trading days.
+spy_holdings:
+  url: https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx
+  max_staleness_trading_days: 5
+  expected_members: [495, 510]      # sanity range for the number of stock lines

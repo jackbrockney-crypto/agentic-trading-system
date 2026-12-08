@@ -1,0 +1,74 @@
+{
+  "bank_transfers": [],
+  "cash_settled": 150.0,
+  "cash_unsettled": 0.0,
+  "equity": 500.0,
+  "fractional_ok": {
+    "IEF": true,
+    "QQQ": true,
+    "SGOV": true,
+    "SPY": true,
+    "TLT": true
+  },
+  "positions": [
+    {
+      "market_value": 300.0,
+      "quantity": 3.0,
+      "symbol": "SGOV"
+    },
+    {
+      "market_value": 50.0,
+      "quantity": 0.07575757575757576,
+      "symbol": "QQQ"
+    }
+  ],
+  "previous_close_equity": 500.0,
+  "quotes": {
+    "IEF": {
+      "ask": 90.0045,
+      "bid": 89.9955,
+      "last": 90.0,
+      "previous_close": null,
+      "quote_time": "2026-11-19T09:45:30-05:00",
+      "symbol": "IEF"
+    },
+    "QQQ": {
+      "ask": 660.033,
+      "bid": 659.967,
+      "last": 660.0,
+      "previous_close": null,
+      "quote_time": "2026-11-19T09:45:30-05:00",
+      "symbol": "QQQ"
+    },
+    "SGOV": {
+      "ask": 100.005,
+      "bid": 99.995,
+      "last": 100.0,
+      "previous_close": null,
+      "quote_time": "2026-11-19T09:45:30-05:00",
+      "symbol": "SGOV"
+    },
+    "SPY": {
+      "ask": 733.03665,
+      "bid": 732.96335,
+      "last": 733.0,
+      "previous_close": null,
+      "quote_time": "2026-11-19T09:45:30-05:00",
+      "symbol": "SPY"
+    },
+    "TLT": {
+      "ask": 80.004,
+      "bid": 79.996,
+      "last": 80.0,
+      "previous_close": null,
+      "quote_time": "2026-11-19T09:45:30-05:00",
+      "symbol": "TLT"
+    }
+  },
+  "source_tools": [
+    "get_portfolio",
+    "get_equity_positions",
+    "get_equity_quotes"
+  ],
+  "taken_at": "2026-11-19T09:46:00-05:00"
+}

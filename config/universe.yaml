@@ -1,0 +1,21 @@
+# Tradable tickers, from IPS v3.1. Code reads tickers ONLY through src/config.py.
+# tests/test_universe_matches_ips.py checks this file against the IPS text.
+# Adding a ticker requires an owner-applied IPS amendment (Section 6).
+
+ips_version: "3.1"
+
+# IPS Section 6, "ETF whitelist" table. Exactly these ETFs may be traded.
+etf_whitelist:
+  sleeve_a_universe: [SPY, QQQ, IWM, EFA, EEM, TLT, IEF, GLD, DBC]   # row "Sleeve A universe"
+  sleeve_a_inverse:  [SH, PSQ]                                        # row "Sleeve A inverse substitutes"
+  cash_proxy:        [SGOV, BIL]                                      # row "Cash proxy"
+
+# IPS Section 6: "when SPY or QQQ trends negative, Sleeve A may hold SH or PSQ (respectively)"
+sleeve_a_inverse_map: {SPY: SH, QQQ: PSQ}
+
+# IPS Section 3: total-portfolio benchmark "60% SPY / 40% AGG". Benchmark use only:
+# AGG is not on the whitelist and is never traded.
+benchmark_tickers: [SPY, AGG]
+
+# Sleeve B stocks (S&P 500 members, Section 2) change over time, so they are not listed
+# here; membership is checked as of each decision date.

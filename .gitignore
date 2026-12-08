@@ -1,0 +1,23 @@
+# Secrets: never commit
+.env
+.env.*
+.claude/settings.local.json
+
+# Downloaded data (re-fetchable, may carry licence terms)
+data/cache/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Backtest return series (derived from licensed prices; reproducible from the variant log)
+data/backtests/
+
+# Emergency stop: if this file exists, every script stops (docs/phase4-design.md, Section 3.1)
+HALT
+
+# Private run data: dollars, share counts, balances, snapshots, transcripts (never committed; Phase 4)
+logs/private/
