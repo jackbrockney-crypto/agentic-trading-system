@@ -54,7 +54,9 @@ def test_real_60_40_replay_trips_in_2008():
     then the shutdown during 2008, and the two methods agree."""
     from src.data.cache import read_cached
     from src.analytics.benchmarks import rebalanced_portfolio, target_6040
-    spy, agg = read_cached("tiingo", "SPY"), read_cached("tiingo", "AGG")
+    from tests.conftest import REAL_CACHE_DIR          # read-only use of the real cache
+    spy = read_cached("tiingo", "SPY", REAL_CACHE_DIR)
+    agg = read_cached("tiingo", "AGG", REAL_CACHE_DIR)
     if spy is None or agg is None:
         pytest.skip("no cached prices")
     rets = pd.concat([spy["adjClose"].pct_change().rename("SPY"), agg["adjClose"].pct_change().rename("AGG")],
